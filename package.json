@@ -1,0 +1,14 @@
+{
+  "name": "spreadjs-print-side-label-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SpreadJS demo: repeat a fixed vertical label on every printed page.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@grapecity-software/spread-sheets": "19.2.3",
+    "@grapecity-software/spread-sheets-print": "19.2.3"
+  }
+}

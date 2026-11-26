@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SpreadJS 每页右侧竖排文字</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./node_modules/@grapecity-software/spread-sheets/styles/gc.spread.sheets.excel2013white.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="toolbar">
+        <h1>每页右侧竖排文字</h1>
+        <label><input id="side-label-enabled" type="checkbox" checked /> 每页右侧文字</label>
+        <button id="print-button" type="button">打印预览</button>
+      </header>
+      <div id="ss" aria-label="SpreadJS 工作表"></div>
+    </main>
+    <script src="./node_modules/@grapecity-software/spread-sheets/dist/gc.spread.sheets.all.min.js"></script>
+    <script src="./node_modules/@grapecity-software/spread-sheets-print/dist/gc.spread.sheets.print.min.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

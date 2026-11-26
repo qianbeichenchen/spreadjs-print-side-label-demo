@@ -37,7 +37,8 @@ body {
   margin-right: 18px;
 }
 
-#print-button {
+#print-button,
+.secondary {
   background: #1976d2;
   border: 0;
   border-radius: 4px;
@@ -47,8 +48,14 @@ body {
   padding: 9px 18px;
 }
 
-#print-button:hover {
+#print-button:hover,
+.secondary:hover {
   background: #125ca5;
+}
+
+.secondary {
+  background: #455a64;
+  margin-right: 10px;
 }
 
 #ss {

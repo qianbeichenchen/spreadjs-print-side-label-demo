@@ -9,11 +9,14 @@
   })
   const sheet = spread.getActiveSheet()
   const labelText = '一白存根　二红客户　三蓝回单　四黄财务'
+  const labelColumn = 6
+  let labelPageBreaks = []
+  let labelSpanStarts = []
 
   function setupSheet() {
-    const rowCount = 92
-    const columnWidths = [58, 170, 270, 100, 100, 110]
-    const header = ['序号', '物料编号', '品名', '单位', '数量', '备注']
+    const rowCount = 130
+    const columnWidths = [58, 170, 270, 76, 76, 84, 26]
+    const header = ['序号', '物料编号', '品名', '单位', '数量', '备注', '']
 
     sheet.setRowCount(rowCount)
     sheet.setColumnCount(columnWidths.length)
@@ -63,7 +66,7 @@
     const printInfo = new Sheets.Print.PrintInfo()
     printInfo.paperSize(new Sheets.Print.PaperSize(Sheets.Print.PaperKind.a4))
     printInfo.orientation(Sheets.Print.PrintPageOrientation.portrait)
-    printInfo.margin({ top: 34, bottom: 34, left: 28, right: 68, header: 0, footer: 0 })
+    printInfo.margin({ top: 34, bottom: 34, left: 28, right: 28, header: 0, footer: 0 })
     printInfo.showGridLine(false)
     printInfo.showBorder(false)
     printInfo.showRowHeader(Sheets.Print.PrintVisibilityType.hide)
@@ -77,37 +80,66 @@
     sheet.printInfo(printInfo)
   }
 
-  function addSideLabel(printDocument) {
-    const style = printDocument.createElement('style')
-    style.textContent = `
-      .spreadjs-side-label {
-        box-sizing: border-box;
-        color: #111111;
-        font-family: "SimSun", "Microsoft YaHei", serif;
-        font-size: 10pt;
-        line-height: 1.15;
-        position: fixed;
-        right: 9mm;
-        text-align: center;
-        text-orientation: upright;
-        top: 54mm;
-        white-space: nowrap;
-        width: 5mm;
-        writing-mode: vertical-rl;
-        z-index: 999999;
-      }
-    `
-    printDocument.head.appendChild(style)
+  function buildPageLabels() {
+    sheet.suspendPaint()
+    try {
+      labelSpanStarts.forEach(row => {
+        sheet.removeSpan(row, labelColumn)
+        sheet.setValue(row, labelColumn, '')
+      })
+      labelPageBreaks.forEach(row => sheet.setRowPageBreak(row, false))
+      labelSpanStarts = []
+      labelPageBreaks = []
 
-    const label = printDocument.createElement('div')
-    label.className = 'spreadjs-side-label'
-    label.textContent = labelText
-    label.setAttribute('aria-label', '每页右侧竖排标签')
-    printDocument.body.appendChild(label)
-    console.log('[BeforePrint] 已向打印 iframe 注入固定竖排标签')
+      const initialPages = spread.pageInfo(0).pages
+      let pages = initialPages
+      for (let pass = 0; pass < 4; pass += 1) {
+        const breaks = pages.slice(1).map(page => page.row).filter(row => row > 0)
+        breaks.forEach(row => {
+          if (!labelPageBreaks.includes(row)) {
+            sheet.setRowPageBreak(row, true)
+            labelPageBreaks.push(row)
+          }
+        })
+        const updatedPages = spread.pageInfo(0).pages
+        const samePageStarts = updatedPages.length === pages.length && updatedPages.every((page, index) => page.row === pages[index].row)
+        pages = updatedPages
+        if (samePageStarts) break
+      }
+
+      pages.forEach((page, pageIndex) => {
+        if (page.column !== 0 || page.columnCount < labelColumn + 1) {
+          console.warn('[Page label] 当前分页未包含右侧标签列：', page)
+          return
+        }
+
+        const firstRow = page.row
+        const rowCount = Math.min(page.rowCount, sheet.getRowCount() - firstRow)
+        if (rowCount <= 0) return
+
+        sheet.addSpan(firstRow, labelColumn, rowCount, 1, Sheets.SheetArea.viewport)
+        const labelCell = sheet.getCell(firstRow, labelColumn, Sheets.SheetArea.viewport)
+        labelCell.value(labelText)
+        labelCell.isVerticalText(true)
+        labelCell.hAlign(Sheets.HorizontalAlign.center)
+        labelCell.vAlign(Sheets.VerticalAlign.center)
+        labelCell.font('11px Microsoft YaHei')
+        labelCell.foreColor('#173e72')
+        labelSpanStarts.push(firstRow)
+
+        console.log(`[Page label] 第 ${pageIndex + 1} 页：行 ${firstRow} 至 ${firstRow + rowCount - 1}`)
+      })
+    } finally {
+      sheet.resumePaint()
+    }
+    const finalPages = spread.pageInfo(0).pages
+    console.table(finalPages)
+    console.log('[Page label] 生成标签数：', labelSpanStarts.length)
+    return finalPages
   }
 
   setupSheet()
+  buildPageLabels()
 
   spread.bind(Sheets.Events.BeforePrint, (_, args) => {
     const printDocument = args.iframe && args.iframe.contentDocument
@@ -118,14 +150,15 @@
     const pageStyle = printDocument.createElement('style')
     pageStyle.textContent = '@page { size: A4 portrait; margin: 0; } html, body { margin: 0 !important; }'
     printDocument.head.appendChild(pageStyle)
-    if (document.getElementById('side-label-enabled').checked) {
-      addSideLabel(printDocument)
-    }
   })
 
+  document.getElementById('rebuild-labels-button').addEventListener('click', buildPageLabels)
   document.getElementById('print-button').addEventListener('click', () => {
     const pageInfo = spread.pageInfo(0)
     console.log('[Print] 当前分页页数：', pageInfo.pages.length, pageInfo.pages)
+    if (pageInfo.pages.length !== labelSpanStarts.length) {
+      console.warn('[Print] 标签数与页面数不一致；请先重建页签。')
+    }
     spread.print(0)
   })
 
